@@ -171,6 +171,53 @@
       .clock{ font-size:1.6rem; }
       .grid{ grid-template-columns:1fr; }
     }
+    /* ---- compact phone view: one tile per direction, next departure only */
+    .compact{ display:none; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .tile{
+      position:relative; overflow:hidden; display:flex; flex-direction:column; gap:3px;
+      min-height:112px; padding:11px 12px 10px; border-radius:18px;
+      background:var(--card); border:1px solid var(--card-b);
+      backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    }
+    .tile::before{ content:""; position:absolute; inset:0 0 auto 0; height:3px; background:var(--lc); box-shadow:0 0 16px var(--lc); }
+    .t-head{ display:flex; align-items:center; gap:6px; font-size:.8rem; font-weight:700; white-space:nowrap; overflow:hidden; }
+    .t-head span:last-child{ overflow:hidden; text-overflow:ellipsis; }
+    .mb{ flex:none; display:grid; place-items:center; width:19px; height:19px; font-size:.7rem; font-weight:800; }
+    .mb.metro{ border-radius:50%; background:var(--m7); color:#1b1b1b; }
+    .mb.rer{ border-radius:5px; background:var(--rera); color:#fff; }
+    .t-dir{ font-size:.72rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .t-when{ margin-top:auto; display:flex; align-items:baseline; gap:4px; font-variant-numeric:tabular-nums; }
+    .t-min{ font-size:2.3rem; font-weight:800; letter-spacing:-.04em; line-height:1; }
+    .t-min.now{ font-size:1.25rem; color:var(--accent2); animation:blink 1.2s steps(2,start) infinite; }
+    .t-min.late{ color:var(--warn); }
+    .t-unit{ font-size:.8rem; font-weight:600; color:var(--muted); }
+    .t-hh{ margin-left:auto; font-size:.72rem; color:var(--dim); font-family:ui-monospace,Menlo,monospace; }
+    .t-none{ margin-top:auto; font-size:.8rem; color:var(--dim); font-style:italic; }
+    .tile .skeleton{ height:30px; margin-top:auto; border-radius:8px; }
+    .view-toggle{ display:none; margin:16px auto 0; padding:9px 16px; border-radius:999px; border:1px solid var(--card-b);
+      background:var(--card); color:var(--muted); font:inherit; font-size:.8rem; font-weight:600; cursor:pointer; }
+
+    @media (max-width:640px){
+      body{ padding:max(12px,env(safe-area-inset-top)) 12px 24px; }
+      header{ margin-bottom:12px; flex-wrap:nowrap; }
+      .brand{ gap:8px; min-width:0; }
+      .brand > div{ min-width:0; }
+      .brand h1{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .clock-box{ flex:none; }
+      .brand .heart{ font-size:1.4rem; }
+      .brand h1{ font-size:.95rem; }
+      .brand small{ display:none; }
+      .clock-box{ gap:8px; }
+      .clock{ font-size:1.35rem; }
+      .clock .sec{ font-size:.9rem; }
+      .icon-btn{ width:34px; height:34px; border-radius:11px; }
+      .icon-btn svg{ width:17px; height:17px; }
+      .status{ margin:0 0 12px; font-size:.72rem; }
+      .banner{ margin-bottom:12px; padding:10px 12px; font-size:.8rem; }
+      .view-toggle{ display:block; }
+      body:not(.full) .compact{ display:grid; }
+      body:not(.full) .section-title, body:not(.full) .grid, body:not(.full) footer{ display:none; }
+    }
     @media (prefers-reduced-motion:reduce){ *{ animation:none !important; } }
   </style>
 </head>
@@ -198,12 +245,15 @@
   <div class="status"><span class="dot" id="dot"></span><span id="statusText">Chargement…</span><span class="bar"><i id="barFill"></i></span></div>
   <div class="banner" id="banner"></div>
 
+  <div class="compact" id="compact"></div>
+
   <div class="section-title">Métro 7</div>
   <div class="grid" id="metroGrid"></div>
 
   <div class="section-title">RER A</div>
   <div class="grid" id="rerGrid"></div>
 
+  <button class="view-toggle" id="viewToggle">Voir tous les passages</button>
   <footer>Temps réel · Île-de-France Mobilités (PRIM) · actualisation toutes les 30 s</footer>
 </div>
 
@@ -235,15 +285,15 @@
   const north7 = d => /courneuve|aubervilliers|villette|crim[ée]e|gare de l.est|stalingrad/i.test(d);
 
   const BOARDS = [
-    { grid:'metroGrid', name:'Opéra', sub:'Ligne 7 · toutes directions', type:'metro', line:M7, zda:'42237',
-      dirs:[ { label:'La Courneuve – 8 Mai 1945', test:v => north7(v.dest) },
-             { label:'Villejuif · Mairie d\'Ivry', test:v => !north7(v.dest) } ] },
-    { grid:'metroGrid', name:'Censier – Daubenton', sub:'Ligne 7 · toutes directions', type:'metro', line:M7, zda:'42461',
-      dirs:[ { label:'La Courneuve – 8 Mai 1945', test:v => north7(v.dest) },
-             { label:'Villejuif · Mairie d\'Ivry', test:v => !north7(v.dest) } ] },
-    { grid:'rerGrid', name:'Cergy Préfecture', sub:'RER A · vers Paris', type:'rer', line:RERA, zda:'44559',
+    { grid:'metroGrid', name:'Opéra', short:'Opéra', sub:'Ligne 7 · toutes directions', type:'metro', line:M7, zda:'42237',
+      dirs:[ { label:'La Courneuve – 8 Mai 1945', short:'La Courneuve', test:v => north7(v.dest) },
+             { label:'Villejuif · Mairie d\'Ivry', short:'Villejuif / Ivry', test:v => !north7(v.dest) } ] },
+    { grid:'metroGrid', name:'Censier – Daubenton', short:'Censier', sub:'Ligne 7 · toutes directions', type:'metro', line:M7, zda:'42461',
+      dirs:[ { label:'La Courneuve – 8 Mai 1945', short:'La Courneuve', test:v => north7(v.dest) },
+             { label:'Villejuif · Mairie d\'Ivry', short:'Villejuif / Ivry', test:v => !north7(v.dest) } ] },
+    { grid:'rerGrid', name:'Cergy Préfecture', short:'Cergy Préf.', sub:'RER A · vers Paris', type:'rer', line:RERA, zda:'44559',
       dirs:[ { label:'Paris', test:v => !/cergy/i.test(v.dest) } ] },
-    { grid:'rerGrid', name:'Opéra · Auber', sub:'RER A · vers Cergy Préfecture', type:'rer', line:RERA, zda:'45873',
+    { grid:'rerGrid', name:'Opéra · Auber', short:'Opéra (Auber)', sub:'RER A · vers Cergy Préfecture', type:'rer', line:RERA, zda:'45873',
       dirs:[ { label:'Cergy Préfecture', test:v => /cergy/i.test(v.dest) } ] },
   ];
 
@@ -273,7 +323,19 @@
     $(b.grid).appendChild(el);
     b.el = el;
     b.visits = [];
+    // compact tiles (phone view)
+    b.tiles = b.dirs.map(d => {
+      const t = document.createElement('div');
+      t.className = 'tile';
+      t.style.setProperty('--lc', b.type === 'metro' ? 'var(--m7)' : 'var(--rera)');
+      t.innerHTML = `<div class="t-head"><span class="mb ${b.type}">${b.type === 'metro' ? '7' : 'A'}</span><span>${esc(b.short)}</span></div>
+        <div class="t-dir">→ ${esc(d.short || d.label)}</div><div class="t-body"><div class="skeleton"></div></div>`;
+      $('compact').appendChild(t);
+      return t;
+    });
   }
+
+  const shortDest = d => d.replace(/[- ]+8[- ]Mai[- ]1945/i, '').replace(/[- ]+Louis[- ]Aragon/i, '');
 
   // ---- fetch & parse
   function parse(json, line) {
@@ -362,7 +424,27 @@
           </div>`;
         }).join('');
       });
+      renderTiles(b, now);
     }
+  }
+
+  function renderTiles(b, now) {
+    if (lastOk === null && !b.visits.length) return;
+    b.dirs.forEach((d, i) => {
+      const tile = b.tiles[i];
+      const v = b.visits.find(v => v.time - now > -30_000 && !v.cancelled && d.test(v));
+      // metro: show the real terminus of the next train (Villejuif vs Mairie d'Ivry matters)
+      tile.querySelector('.t-dir').textContent = '→ ' + (v && b.type === 'metro' ? shortDest(v.dest) : (d.short || d.label));
+      const body = tile.querySelector('.t-body');
+      body.className = 't-body';
+      if (!v) { body.innerHTML = '<div class="t-none">Aucun passage</div>'; return; }
+      const mins = Math.floor((v.time - now) / 60000);
+      const late = v.aimed && (v.time - v.aimed) >= 60000;
+      body.className = 't-when';
+      body.innerHTML = mins <= 0
+        ? `<span class="t-min now">${v.atStop ? 'À quai' : 'Approche'}</span><span class="t-hh">${hhmm(v.time)}</span>`
+        : `<span class="t-min${late ? ' late' : ''}">${mins}</span><span class="t-unit">min</span><span class="t-hh">${hhmm(v.time)}</span>`;
+    });
   }
 
   function tick() {
@@ -395,6 +477,13 @@
     }
   });
   $('settingsBtn').onclick = openKey;
+  const setView = full => {
+    document.body.classList.toggle('full', full);
+    $('viewToggle').textContent = full ? 'Vue compacte' : 'Voir tous les passages';
+    localStorage.setItem('view_full', full ? '1' : '');
+  };
+  $('viewToggle').onclick = () => { setView(!document.body.classList.contains('full')); scrollTo(0, 0); };
+  setView(localStorage.getItem('view_full') === '1');
   $('refreshBtn').onclick = refresh;
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (lastOk ?? 0) > 15_000) refresh(); });
   window.addEventListener('online', refresh);
