@@ -139,31 +139,11 @@
     .skeleton{ height:46px; border-radius:14px; background:linear-gradient(90deg,rgba(255,255,255,.03),rgba(255,255,255,.08),rgba(255,255,255,.03)); background-size:200% 100%; animation:shimmer 1.4s infinite; }
     @keyframes shimmer{ to{ background-position:-200% 0; } }
 
-    /* key setup */
-    dialog{
-      border:1px solid var(--card-b); border-radius:var(--radius); padding:26px; max-width:440px; width:calc(100% - 32px);
-      background:var(--bg2); color:var(--fg); box-shadow:0 30px 80px rgba(0,0,0,.6);
-    }
-    dialog::backdrop{ background:rgba(5,6,14,.7); backdrop-filter:blur(6px); }
-    dialog h3{ margin:0 0 8px; }
-    dialog p{ color:var(--muted); font-size:.88rem; line-height:1.5; margin:.5rem 0; }
-    dialog a{ color:var(--accent); }
-    dialog input{
-      width:100%; margin:14px 0; padding:12px 14px; border-radius:12px; border:1px solid var(--card-b);
-      background:rgba(255,255,255,.05); color:var(--fg); font:inherit; font-family:ui-monospace,Menlo,monospace; font-size:.85rem;
-    }
-    dialog input:focus{ outline:2px solid var(--accent); outline-offset:1px; }
-    .actions{ display:flex; justify-content:flex-end; gap:8px; }
-    .btn{ padding:10px 16px; border-radius:12px; border:0; font:inherit; font-weight:700; cursor:pointer; }
-    .btn.primary{ background:var(--accent); color:#1a0b14; }
-    .btn.ghost{ background:transparent; color:var(--muted); }
-
     .banner{
       display:none; margin-bottom:18px; padding:14px 16px; border-radius:16px;
       background:rgba(248,113,113,.1); border:1px solid rgba(248,113,113,.3); color:#fecaca; font-size:.88rem;
     }
     .banner.show{ display:block; }
-    .banner button{ margin-left:8px; }
 
     footer{ margin-top:36px; text-align:center; color:var(--dim); font-size:.75rem; }
 
@@ -236,9 +216,6 @@
       <button class="icon-btn" id="refreshBtn" title="Actualiser" aria-label="Actualiser">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       </button>
-      <button class="icon-btn" id="settingsBtn" title="Clé API" aria-label="Clé API">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M14 9l2 2"/></svg>
-      </button>
     </div>
   </header>
 
@@ -257,28 +234,12 @@
   <footer>Temps réel · Île-de-France Mobilités (PRIM) · actualisation toutes les 30 s</footer>
 </div>
 
-<dialog id="keyDialog">
-  <form method="dialog" id="keyForm">
-    <h3>🔑 Clé API Île-de-France Mobilités</h3>
-    <p>Les horaires en temps réel viennent de l'API <b>Prochains passages</b> d'IDFM. Elle est gratuite :</p>
-    <p>1. Crée un compte sur <a href="https://prim.iledefrance-mobilites.fr" target="_blank" rel="noopener">prim.iledefrance-mobilites.fr</a><br>
-       2. Mon espace → <b>Mes jetons d'authentification</b> → génère une clé<br>
-       3. Colle-la ici. Elle reste uniquement dans ce navigateur.</p>
-    <input id="keyInput" type="password" placeholder="Colle ta clé API ici" autocomplete="off" spellcheck="false" required>
-    <div class="actions">
-      <button class="btn ghost" value="cancel" formnovalidate>Annuler</button>
-      <button class="btn primary" value="save">Enregistrer</button>
-    </div>
-  </form>
-</dialog>
-
 <script>
 (() => {
   const API = 'https://prim.iledefrance-mobilites.fr/marketplace/stop-monitoring';
   const REFRESH_MS = 30_000;
-  const KEY_STORE = 'prim_api_key';
-  // Free IDFM PRIM key (read-only transit data). A key saved via the 🔑 button overrides it.
-  const DEFAULT_KEY = 'ZwkWfpIMJHkU4vwUYdqyOSkFBfKoLJh4';
+  // Free IDFM PRIM key (read-only transit data)
+  const API_KEY = 'ZwkWfpIMJHkU4vwUYdqyOSkFBfKoLJh4';
 
   const M7 = 'C01377', RERA = 'C01742';
   // Destinations of line 7 that are north of Opéra / Censier (towards La Courneuve)
@@ -300,11 +261,6 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const hhmm = d => d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
-
-  // ---- API key: from #key=... (handy on a phone), else localStorage
-  const hashKey = new URLSearchParams(location.hash.slice(1)).get('key');
-  if (hashKey) { localStorage.setItem(KEY_STORE, hashKey); history.replaceState(null, '', location.pathname + location.search); }
-  const getKey = () => localStorage.getItem(KEY_STORE) || DEFAULT_KEY;
 
   // ---- build cards
   for (const b of BOARDS) {
@@ -373,19 +329,17 @@
   let lastOk = null, nextAt = 0, loading = false;
 
   async function refresh() {
-    const key = getKey();
-    if (!key) { openKey(); setStatus('Clé API requise', true); return; }
     if (loading) return;
     loading = true;
     $('refreshBtn').classList.add('spin');
-    const res = await Promise.allSettled(BOARDS.map(b => load(b, key)));
+    const res = await Promise.allSettled(BOARDS.map(b => load(b, API_KEY)));
     loading = false;
     $('refreshBtn').classList.remove('spin');
     nextAt = Date.now() + REFRESH_MS;
 
     const errs = res.filter(r => r.status === 'rejected').map(r => r.reason);
     if (errs.some(e => e.status === 401 || e.status === 403)) {
-      banner('Clé API refusée. Vérifie qu\'elle est valide et abonnée à « Prochains passages ».', true);
+      banner('Clé API refusée par Île-de-France Mobilités.');
     } else if (errs.some(e => e.status === 429)) {
       banner('Trop de requêtes — quota API atteint, nouvel essai dans 30 s.');
     } else if (errs.length) {
@@ -459,24 +413,13 @@
   }
 
   function setStatus(t, err) { $('statusText').textContent = t; $('dot').classList.toggle('err', !!err); }
-  function banner(msg, keyBtn) {
+  function banner(msg) {
     const b = $('banner');
     b.classList.toggle('show', !!msg);
-    b.innerHTML = msg ? esc(msg) + (keyBtn ? ' <button class="btn primary" id="fixKey">Changer la clé</button>' : '') : '';
-    if (keyBtn) $('fixKey').onclick = openKey;
+    b.textContent = msg;
     $('dot').classList.toggle('err', !!msg);
   }
 
-  // ---- key dialog
-  const dlg = $('keyDialog');
-  function openKey() { $('keyInput').value = getKey(); if (!dlg.open) dlg.showModal(); }
-  dlg.addEventListener('close', () => {
-    if (dlg.returnValue === 'save') {
-      const k = $('keyInput').value.trim();
-      if (k) { localStorage.setItem(KEY_STORE, k); refresh(); }
-    }
-  });
-  $('settingsBtn').onclick = openKey;
   const setView = full => {
     document.body.classList.toggle('full', full);
     $('viewToggle').textContent = full ? 'Vue compacte' : 'Voir tous les passages';
