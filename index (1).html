@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>On s'aime chez nous</title>
+  <meta name="description" content="onsaimechezno.us — prochains passages Métro 7 & RER A">
+  <meta name="theme-color" content="#0b0d18">
+  <style>
+    :root{
+      --bg:#0b0d18; --bg2:#12162a; --card:rgba(255,255,255,.045); --card-b:rgba(255,255,255,.09);
+      --fg:#eef0f8; --muted:#8d95b3; --dim:#5d6585;
+      --accent:#f472b6; --accent2:#6ee7b7; --warn:#fbbf24; --bad:#f87171;
+      --m7:#fa9aba; --rera:#e3051c;
+      --radius:22px;
+    }
+    *{ box-sizing:border-box; }
+    html,body{ margin:0; }
+    body{
+      min-height:100vh; padding:max(20px,env(safe-area-inset-top)) 18px 40px;
+      font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      background:var(--bg); color:var(--fg);
+      -webkit-font-smoothing:antialiased;
+      overflow-x:hidden;
+    }
+    /* ambient glow */
+    body::before,body::after{
+      content:""; position:fixed; z-index:-1; border-radius:50%;
+      filter:blur(90px); opacity:.35; pointer-events:none;
+    }
+    body::before{ width:520px; height:520px; background:var(--accent); top:-220px; left:-160px; animation:drift 18s ease-in-out infinite alternate; }
+    body::after{ width:460px; height:460px; background:#6366f1; bottom:-200px; right:-140px; animation:drift 22s ease-in-out infinite alternate-reverse; }
+    @keyframes drift{ to{ transform:translate(80px,60px) scale(1.15); } }
+
+    .wrap{ max-width:1080px; margin:0 auto; }
+
+    /* header */
+    header{
+      display:flex; align-items:center; justify-content:space-between; gap:16px;
+      margin-bottom:26px; flex-wrap:wrap;
+    }
+    .brand{ display:flex; align-items:center; gap:12px; }
+    .brand .heart{ font-size:2rem; filter:drop-shadow(0 4px 14px rgba(244,114,182,.5)); animation:beat 2.4s ease-in-out infinite; }
+    @keyframes beat{ 0%,100%{transform:scale(1)} 10%{transform:scale(1.15)} 20%{transform:scale(1)} 30%{transform:scale(1.1)} }
+    .brand h1{ margin:0; font-size:1.25rem; letter-spacing:-.01em; }
+    .brand small{ display:block; color:var(--accent); font-weight:600; font-size:.8rem; }
+    .clock-box{ display:flex; align-items:center; gap:14px; }
+    .clock{
+      font-variant-numeric:tabular-nums; font-weight:700; font-size:2rem; letter-spacing:-.02em;
+      font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace;
+    }
+    .clock .sec{ color:var(--dim); font-size:1.2rem; }
+    .icon-btn{
+      width:42px; height:42px; border-radius:14px; border:1px solid var(--card-b);
+      background:var(--card); color:var(--fg); cursor:pointer; display:grid; place-items:center;
+      transition:background .2s, transform .2s;
+    }
+    .icon-btn:hover{ background:rgba(255,255,255,.1); }
+    .icon-btn:active{ transform:scale(.94); }
+    .icon-btn svg{ width:20px; height:20px; }
+    .icon-btn.spin svg{ animation:spin .8s linear infinite; }
+    @keyframes spin{ to{ transform:rotate(360deg); } }
+
+    /* refresh bar */
+    .status{
+      display:flex; align-items:center; gap:10px; color:var(--muted); font-size:.8rem;
+      margin:-12px 0 22px;
+    }
+    .dot{ width:8px; height:8px; border-radius:50%; background:var(--accent2); box-shadow:0 0 0 0 rgba(110,231,183,.6); animation:pulse 2s infinite; }
+    .dot.err{ background:var(--bad); animation:none; }
+    @keyframes pulse{ 70%{ box-shadow:0 0 0 8px rgba(110,231,183,0); } 100%{ box-shadow:0 0 0 0 rgba(110,231,183,0); } }
+    .bar{ flex:1; height:3px; border-radius:3px; background:rgba(255,255,255,.06); overflow:hidden; max-width:180px; }
+    .bar i{ display:block; height:100%; width:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); transform-origin:left; }
+
+    /* sections */
+    .section-title{
+      display:flex; align-items:center; gap:10px; margin:30px 4px 12px;
+      color:var(--muted); text-transform:uppercase; letter-spacing:.14em; font-size:.72rem; font-weight:700;
+    }
+    .section-title::after{ content:""; flex:1; height:1px; background:linear-gradient(90deg,var(--card-b),transparent); }
+    .grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; }
+
+    .card{
+      position:relative; background:var(--card); border:1px solid var(--card-b);
+      border-radius:var(--radius); padding:18px 18px 14px; overflow:hidden;
+      backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+      box-shadow:0 20px 50px -20px rgba(0,0,0,.6);
+      animation:rise .5s cubic-bezier(.2,.8,.2,1) both;
+    }
+    .card::before{
+      content:""; position:absolute; inset:0 0 auto 0; height:3px; background:var(--lc);
+      box-shadow:0 0 22px var(--lc);
+    }
+    .card:nth-child(2){ animation-delay:.07s; }
+    @keyframes rise{ from{ opacity:0; transform:translateY(14px); } }
+    .card-head{ display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+    .card-head h2{ margin:0; font-size:1.15rem; letter-spacing:-.01em; }
+    .card-head p{ margin:2px 0 0; color:var(--muted); font-size:.8rem; }
+
+    .badge{
+      flex:none; display:grid; place-items:center; font-weight:800;
+      width:38px; height:38px; font-size:1.2rem;
+    }
+    .badge.metro{ border-radius:50%; background:var(--m7); color:#1b1b1b; }
+    .badge.rer{ border-radius:10px; background:var(--rera); color:#fff; border:2px solid #fff; box-shadow:0 0 0 2px var(--rera); width:34px; height:34px; }
+    .badge .m{ font-size:.55rem; display:block; line-height:1; }
+
+    .dir{ padding:10px 0 4px; border-top:1px dashed var(--card-b); }
+    .dir:first-of-type{ border-top:0; }
+    .dir-name{ display:flex; align-items:center; gap:6px; font-size:.78rem; color:var(--muted); font-weight:600; margin-bottom:8px; }
+    .dir-name b{ color:var(--fg); font-weight:700; }
+
+    .rows{ display:flex; flex-direction:column; gap:6px; }
+    .row{
+      display:grid; grid-template-columns:1fr auto; align-items:center; gap:10px;
+      padding:9px 12px; border-radius:14px; background:rgba(255,255,255,.03);
+      transition:background .3s;
+    }
+    .row.first{ background:linear-gradient(90deg,color-mix(in srgb,var(--lc) 18%,transparent),rgba(255,255,255,.03)); }
+    .row .dest{ font-size:.92rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .row .meta{ display:flex; gap:6px; margin-top:3px; flex-wrap:wrap; }
+    .chip{
+      font-size:.68rem; font-weight:700; padding:2px 7px; border-radius:999px;
+      background:rgba(255,255,255,.07); color:var(--muted); letter-spacing:.02em;
+    }
+    .chip.late{ background:rgba(251,191,36,.15); color:var(--warn); }
+    .chip.cancel{ background:rgba(248,113,113,.15); color:var(--bad); }
+    .chip.mono{ font-family:ui-monospace,Menlo,monospace; }
+    .when{ text-align:right; font-variant-numeric:tabular-nums; line-height:1.05; }
+    .when .min{ font-size:1.5rem; font-weight:800; letter-spacing:-.03em; }
+    .when .min small{ font-size:.75rem; font-weight:600; color:var(--muted); margin-left:2px; }
+    .when .hh{ font-size:.7rem; color:var(--dim); font-family:ui-monospace,Menlo,monospace; }
+    .row.first .when .min{ font-size:1.9rem; }
+    .now{ color:var(--accent2); animation:blink 1.2s steps(2,start) infinite; font-size:1.05rem !important; }
+    @keyframes blink{ to{ opacity:.35; } }
+    .row.cancelled .dest, .row.cancelled .min{ text-decoration:line-through; opacity:.45; }
+
+    .empty{ color:var(--dim); font-size:.85rem; padding:8px 12px; font-style:italic; }
+    .skeleton{ height:46px; border-radius:14px; background:linear-gradient(90deg,rgba(255,255,255,.03),rgba(255,255,255,.08),rgba(255,255,255,.03)); background-size:200% 100%; animation:shimmer 1.4s infinite; }
+    @keyframes shimmer{ to{ background-position:-200% 0; } }
+
+    .banner{
+      display:none; margin-bottom:18px; padding:14px 16px; border-radius:16px;
+      background:rgba(248,113,113,.1); border:1px solid rgba(248,113,113,.3); color:#fecaca; font-size:.88rem;
+    }
+    .banner.show{ display:block; }
+
+    footer{ margin-top:36px; text-align:center; color:var(--dim); font-size:.75rem; }
+
+    @media (max-width:520px){
+      .clock{ font-size:1.6rem; }
+      .grid{ grid-template-columns:1fr; }
+    }
+    /* ---- compact phone view: one tile per direction, next departure only */
+    .compact{ display:none; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .tile{
+      position:relative; overflow:hidden; display:flex; flex-direction:column; gap:3px;
+      min-height:112px; padding:11px 12px 10px; border-radius:18px;
+      background:var(--card); border:1px solid var(--card-b);
+      backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    }
+    .tile::before{ content:""; position:absolute; inset:0 0 auto 0; height:3px; background:var(--lc); box-shadow:0 0 16px var(--lc); }
+    .t-head{ display:flex; align-items:center; gap:6px; font-size:.8rem; font-weight:700; white-space:nowrap; overflow:hidden; }
+    .t-head span:last-child{ overflow:hidden; text-overflow:ellipsis; }
+    .mb{ flex:none; display:grid; place-items:center; width:19px; height:19px; font-size:.7rem; font-weight:800; }
+    .mb.metro{ border-radius:50%; background:var(--m7); color:#1b1b1b; }
+    .mb.rer{ border-radius:5px; background:var(--rera); color:#fff; }
+    .t-dir{ font-size:.72rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .t-when{ margin-top:auto; display:flex; align-items:baseline; gap:4px; font-variant-numeric:tabular-nums; }
+    .t-min{ font-size:2.3rem; font-weight:800; letter-spacing:-.04em; line-height:1; }
+    .t-min.now{ font-size:1.25rem; color:var(--accent2); animation:blink 1.2s steps(2,start) infinite; }
+    .t-min.late{ color:var(--warn); }
+    .t-unit{ font-size:.8rem; font-weight:600; color:var(--muted); }
+    .t-hh{ margin-left:auto; font-size:.72rem; color:var(--dim); font-family:ui-monospace,Menlo,monospace; }
+    .t-none{ margin-top:auto; font-size:.8rem; color:var(--dim); font-style:italic; }
+    .tile .skeleton{ height:30px; margin-top:auto; border-radius:8px; }
+    .view-toggle{ display:none; margin:16px auto 0; padding:9px 16px; border-radius:999px; border:1px solid var(--card-b);
+      background:var(--card); color:var(--muted); font:inherit; font-size:.8rem; font-weight:600; cursor:pointer; }
+
+    .date-link{ display:block; width:fit-content; margin:16px auto 0; padding:11px 20px; border-radius:999px;
+      background:rgba(244,114,182,.14); border:1px solid rgba(244,114,182,.4); color:var(--fg); font-weight:600; font-size:.9rem; text-decoration:none; }
+    .date-link:hover{ background:rgba(244,114,182,.26); }
+
+    @media (max-width:640px){
+      body{ padding:max(12px,env(safe-area-inset-top)) 12px 24px; }
+      header{ margin-bottom:12px; flex-wrap:nowrap; }
+      .brand{ gap:8px; min-width:0; }
+      .brand > div{ min-width:0; }
+      .brand h1{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .clock-box{ flex:none; }
+      .brand .heart{ font-size:1.4rem; }
+      .brand h1{ font-size:.95rem; }
+      .brand small{ display:none; }
+      .clock-box{ gap:8px; }
+      .clock{ font-size:1.35rem; }
+      .clock .sec{ font-size:.9rem; }
+      .icon-btn{ width:34px; height:34px; border-radius:11px; }
+      .icon-btn svg{ width:17px; height:17px; }
+      .status{ margin:0 0 12px; font-size:.72rem; }
+      .banner{ margin-bottom:12px; padding:10px 12px; font-size:.8rem; }
+      .view-toggle{ display:block; }
+      body:not(.full) .compact{ display:grid; }
+      body:not(.full) .section-title, body:not(.full) .grid, body:not(.full) footer{ display:none; }
+    }
+    @media (prefers-reduced-motion:reduce){ *{ animation:none !important; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="heart">💕</span>
+      <div>
+        <h1>On s'aime chez nous</h1>
+        <small>onsaimechezno.us</small>
+      </div>
+    </div>
+    <div class="clock-box">
+      <div class="clock" id="clock">--:--<span class="sec">:--</span></div>
+      <button class="icon-btn" id="refreshBtn" title="Actualiser" aria-label="Actualiser">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="status"><span class="dot" id="dot"></span><span id="statusText">Chargement…</span><span class="bar"><i id="barFill"></i></span></div>
+  <div class="banner" id="banner"></div>
+
+  <div class="compact" id="compact"></div>
+  <a class="date-link" href="date-ideas.html">🌹 Nos idées de rendez-vous</a>
+
+  <div class="section-title">Métro 7</div>
+  <div class="grid" id="metroGrid"></div>
+
+  <div class="section-title">RER A</div>
+  <div class="grid" id="rerGrid"></div>
+
+  <button class="view-toggle" id="viewToggle">Voir tous les passages</button>
+  <footer>Temps réel · Île-de-France Mobilités (PRIM) · actualisation toutes les 30 s</footer>
+</div>
+
+<script>
+(() => {
+  const API = 'https://prim.iledefrance-mobilites.fr/marketplace/stop-monitoring';
+  const REFRESH_MS = 30_000;
+  // Free IDFM PRIM key (read-only transit data)
+  const API_KEY = 'ZwkWfpIMJHkU4vwUYdqyOSkFBfKoLJh4';
+
+  const M7 = 'C01377', RERA = 'C01742';
+  // Destinations of line 7 that are north of Opéra / Censier (towards La Courneuve)
+  const north7 = d => /courneuve|aubervilliers|villette|crim[ée]e|gare de l.est|stalingrad/i.test(d);
+
+  const BOARDS = [
+    { grid:'metroGrid', name:'Opéra', short:'Opéra', sub:'Ligne 7 · toutes directions', type:'metro', line:M7, zda:'42237',
+      dirs:[ { label:'La Courneuve – 8 Mai 1945', short:'La Courneuve', test:v => north7(v.dest) },
+             { label:'Villejuif · Mairie d\'Ivry', short:'Villejuif / Ivry', test:v => !north7(v.dest) } ] },
+    { grid:'metroGrid', name:'Censier – Daubenton', short:'Censier', sub:'Ligne 7 · toutes directions', type:'metro', line:M7, zda:'42461',
+      dirs:[ { label:'La Courneuve – 8 Mai 1945', short:'La Courneuve', test:v => north7(v.dest) },
+             { label:'Villejuif · Mairie d\'Ivry', short:'Villejuif / Ivry', test:v => !north7(v.dest) } ] },
+    { grid:'rerGrid', name:'Cergy Préfecture', short:'Cergy Préf.', sub:'RER A · vers Paris', type:'rer', line:RERA, zda:'44559',
+      dirs:[ { label:'Paris', test:v => !/cergy/i.test(v.dest) } ] },
+    { grid:'rerGrid', name:'Opéra · Auber', short:'Opéra (Auber)', sub:'RER A · vers Cergy Préfecture', type:'rer', line:RERA, zda:'45873',
+      dirs:[ { label:'Cergy Préfecture', test:v => /cergy/i.test(v.dest) } ] },
+  ];
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const hhmm = d => d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+
+  // ---- build cards
+  for (const b of BOARDS) {
+    const badge = b.type === 'metro'
+      ? '<div class="badge metro" aria-label="Métro 7">7</div>'
+      : '<div class="badge rer" aria-label="RER A">A</div>';
+    const el = document.createElement('article');
+    el.className = 'card';
+    el.style.setProperty('--lc', b.type === 'metro' ? 'var(--m7)' : 'var(--rera)');
+    el.innerHTML = `
+      <div class="card-head">${badge}<div><h2>${esc(b.name)}</h2><p>${esc(b.sub)}</p></div></div>
+      ${b.dirs.map((d, i) => `
+        <div class="dir"><div class="dir-name">→ <b>${esc(d.label)}</b></div>
+          <div class="rows" data-dir="${i}"><div class="skeleton"></div><div class="skeleton"></div></div>
+        </div>`).join('')}`;
+    $(b.grid).appendChild(el);
+    b.el = el;
+    b.visits = [];
+    // compact tiles (phone view)
+    b.tiles = b.dirs.map(d => {
+      const t = document.createElement('div');
+      t.className = 'tile';
+      t.style.setProperty('--lc', b.type === 'metro' ? 'var(--m7)' : 'var(--rera)');
+      t.innerHTML = `<div class="t-head"><span class="mb ${b.type}">${b.type === 'metro' ? '7' : 'A'}</span><span>${esc(b.short)}</span></div>
+        <div class="t-dir">→ ${esc(d.short || d.label)}</div><div class="t-body"><div class="skeleton"></div></div>`;
+      $('compact').appendChild(t);
+      return t;
+    });
+  }
+
+  const shortDest = d => d.replace(/[- ]+8[- ]Mai[- ]1945/i, '').replace(/[- ]+Louis[- ]Aragon/i, '');
+
+  // ---- fetch & parse
+  function parse(json, line) {
+    const deliveries = json?.Siri?.ServiceDelivery?.StopMonitoringDelivery ?? [];
+    const out = [], seen = new Set();
+    for (const del of deliveries) for (const sv of del.MonitoredStopVisit ?? []) {
+      const j = sv.MonitoredVehicleJourney ?? {};
+      if (!String(j.LineRef?.value ?? '').includes(line)) continue;
+      const c = j.MonitoredCall ?? {};
+      const t = c.ExpectedDepartureTime || c.ExpectedArrivalTime || c.AimedDepartureTime || c.AimedArrivalTime;
+      if (!t) continue;
+      const aimed = c.AimedDepartureTime || c.AimedArrivalTime;
+      const dest = j.DestinationName?.[0]?.value || j.DirectionName?.[0]?.value || '—';
+      const key = dest + '|' + t;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        dest, time: new Date(t), aimed: aimed ? new Date(aimed) : null,
+        atStop: !!c.VehicleAtStop,
+        cancelled: /cancel/i.test(c.DepartureStatus || c.ArrivalStatus || ''),
+        platform: c.ArrivalPlatformName?.value || c.DeparturePlatformName?.value || '',
+        mission: j.JourneyNote?.[0]?.value || '',
+      });
+    }
+    return out.sort((a, b) => a.time - b.time);
+  }
+
+  async function load(b, key) {
+    const url = `${API}?MonitoringRef=${encodeURIComponent(`STIF:StopArea:SP:${b.zda}:`)}`;
+    const r = await fetch(url, { headers: { apikey: key } });
+    if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+    b.visits = parse(await r.json(), b.line);
+  }
+
+  let lastOk = null, nextAt = 0, loading = false;
+
+  async function refresh() {
+    if (loading) return;
+    loading = true;
+    $('refreshBtn').classList.add('spin');
+    const res = await Promise.allSettled(BOARDS.map(b => load(b, API_KEY)));
+    loading = false;
+    $('refreshBtn').classList.remove('spin');
+    nextAt = Date.now() + REFRESH_MS;
+
+    const errs = res.filter(r => r.status === 'rejected').map(r => r.reason);
+    if (errs.some(e => e.status === 401 || e.status === 403)) {
+      banner('Clé API refusée par Île-de-France Mobilités.');
+    } else if (errs.some(e => e.status === 429)) {
+      banner('Trop de requêtes — quota API atteint, nouvel essai dans 30 s.');
+    } else if (errs.length) {
+      banner(navigator.onLine ? 'Certaines données n\'ont pas pu être chargées.' : 'Pas de connexion Internet.');
+    } else banner('');
+
+    if (errs.length < BOARDS.length) lastOk = new Date();
+    render();
+  }
+
+  // ---- render (runs every second so countdowns stay live)
+  function render() {
+    const now = Date.now();
+    for (const b of BOARDS) {
+      b.dirs.forEach((d, i) => {
+        const box = b.el.querySelector(`[data-dir="${i}"]`);
+        if (lastOk === null && !b.visits.length) return; // keep skeleton until first load
+        const list = b.visits.filter(v => v.time - now > -30_000 && d.test(v)).slice(0, b.type === 'rer' ? 5 : 4);
+        if (!list.length) { box.innerHTML = '<div class="empty">Aucun passage annoncé</div>'; return; }
+        box.innerHTML = list.map((v, k) => {
+          const mins = Math.floor((v.time - now) / 60000);
+          const delay = v.aimed ? Math.round((v.time - v.aimed) / 60000) : 0;
+          let when;
+          if (v.cancelled) when = '<div class="min">—</div>';
+          else if (mins <= 0) when = `<div class="min now">${v.atStop ? 'À quai' : 'Approche'}</div>`;
+          else when = `<div class="min">${mins}<small>min</small></div>`;
+          const chips = [
+            v.mission && `<span class="chip mono">${esc(v.mission)}</span>`,
+            v.platform && `<span class="chip">Voie ${esc(v.platform)}</span>`,
+            v.cancelled && '<span class="chip cancel">Supprimé</span>',
+            !v.cancelled && delay >= 1 && `<span class="chip late">+${delay} min</span>`,
+          ].filter(Boolean).join('');
+          return `<div class="row${k === 0 ? ' first' : ''}${v.cancelled ? ' cancelled' : ''}">
+            <div><div class="dest">${esc(v.dest)}</div>${chips ? `<div class="meta">${chips}</div>` : ''}</div>
+            <div class="when">${when}<div class="hh">${hhmm(v.time)}</div></div>
+          </div>`;
+        }).join('');
+      });
+      renderTiles(b, now);
+    }
+  }
+
+  function renderTiles(b, now) {
+    if (lastOk === null && !b.visits.length) return;
+    b.dirs.forEach((d, i) => {
+      const tile = b.tiles[i];
+      const v = b.visits.find(v => v.time - now > -30_000 && !v.cancelled && d.test(v));
+      // metro: show the real terminus of the next train (Villejuif vs Mairie d'Ivry matters)
+      tile.querySelector('.t-dir').textContent = '→ ' + (v && b.type === 'metro' ? shortDest(v.dest) : (d.short || d.label));
+      const body = tile.querySelector('.t-body');
+      body.className = 't-body';
+      if (!v) { body.innerHTML = '<div class="t-none">Aucun passage</div>'; return; }
+      const mins = Math.floor((v.time - now) / 60000);
+      const late = v.aimed && (v.time - v.aimed) >= 60000;
+      body.className = 't-when';
+      body.innerHTML = mins <= 0
+        ? `<span class="t-min now">${v.atStop ? 'À quai' : 'Approche'}</span><span class="t-hh">${hhmm(v.time)}</span>`
+        : `<span class="t-min${late ? ' late' : ''}">${mins}</span><span class="t-unit">min</span><span class="t-hh">${hhmm(v.time)}</span>`;
+    });
+  }
+
+  function tick() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    $('clock').innerHTML = `${p(d.getHours())}:${p(d.getMinutes())}<span class="sec">:${p(d.getSeconds())}</span>`;
+    if (lastOk) setStatus(`Mis à jour à ${hhmm(lastOk)}:${p(lastOk.getSeconds())}`);
+    const left = Math.max(0, nextAt - Date.now());
+    $('barFill').style.transform = `scaleX(${nextAt ? left / REFRESH_MS : 0})`;
+    if (nextAt && left === 0 && !document.hidden) refresh();
+    render();
+  }
+
+  function setStatus(t, err) { $('statusText').textContent = t; $('dot').classList.toggle('err', !!err); }
+  function banner(msg) {
+    const b = $('banner');
+    b.classList.toggle('show', !!msg);
+    b.textContent = msg;
+    $('dot').classList.toggle('err', !!msg);
+  }
+
+  const setView = full => {
+    document.body.classList.toggle('full', full);
+    $('viewToggle').textContent = full ? 'Vue compacte' : 'Voir tous les passages';
+    localStorage.setItem('view_full', full ? '1' : '');
+  };
+  $('viewToggle').onclick = () => { setView(!document.body.classList.contains('full')); scrollTo(0, 0); };
+  setView(localStorage.getItem('view_full') === '1');
+  $('refreshBtn').onclick = refresh;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (lastOk ?? 0) > 15_000) refresh(); });
+  window.addEventListener('online', refresh);
+
+  setInterval(tick, 1000);
+  tick();
+  refresh();
+})();
+</script>
+</body>
+</html>
