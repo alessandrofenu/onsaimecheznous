@@ -134,7 +134,7 @@ dialog a{color:var(--red)}
       <button id="tabDone" aria-pressed="false"></button>
     </div>
     <ul id="list"></ul>
-    <div class="foot"><span>Saved in this browser</span><button id="send">Send our list</button></div>
+    <div class="foot"><span id="status" role="status"></span></div>
   </section>
 </main>
 
@@ -147,6 +147,10 @@ dialog a{color:var(--red)}
 
 <script>
 /* ---------- Edit these if you like ---------- */
+// The address of our Firebase Realtime Database, where the shared list lives.
+// Example: "https://our-dates-default-rtdb.europe-west1.firebasedatabase.app"
+const DATABASE_URL = "https://onsaimecheznous-default-rtdb.europe-west1.firebasedatabase.app";
+
 // The first ideas shown on a new list.
 const STARTERS = ["Make a cake", "Go ice skating"];
 
@@ -212,8 +216,10 @@ const reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
 
 /* ---------- The list ---------- */
 // Each item: id, text, c = created, done = time or 0, u = last change, del = removed
+const DB = DATABASE_URL.trim().replace(/\/+$/,"");
 const starters = () => STARTERS.map((text,i) => ({id:"start"+i, text, c:i, done:0, u:0}));
-let items = store.get("dates.items") || starters();
+// Until the database is connected, the list is kept in this browser so nothing is lost.
+let items = store.get("dates.items") || (DB ? [] : starters()), loaded = !DB;
 let tab = "todo", editing = null;
 
 const live = () => items.filter(i => !i.del);
@@ -228,7 +234,7 @@ function addIdea(text){
   items.push({id:now.toString(36)+Math.random().toString(36).slice(2,8), text, c:now, done:0, u:now});
   saved();
 }
-function saved(){ store.set("dates.items", items); render(); }
+function saved(){ if (!DB) store.set("dates.items", items); render(); sync(); }
 
 function render(){
   const t = todo(), d = live().filter(i => i.done);
@@ -237,6 +243,7 @@ function render(){
   $("tabTodo").setAttribute("aria-pressed", tab==="todo");
   $("tabDone").setAttribute("aria-pressed", tab==="done");
   if (editing) return;
+  if (!loaded && !live().length) return $("list").replaceChildren(el("li",{}, el("p",{className:"empty", textContent:"Opening our list…"})));
   const rows = tab==="todo" ? t.sort((a,b)=>b.c-a.c) : d.sort((a,b)=>b.done-a.done);
   $("list").replaceChildren(...rows.map(row));
   if (!rows.length) $("list").append(el("li",{}, el("p",{className:"empty", textContent:
@@ -281,7 +288,6 @@ $("tabDone").onclick = () => { tab="done"; render(); };
 let toastTimer;
 function toast(text, undo){
   const t = $("toast"); t.hidden = false; t.firstChild.textContent = text;
-  t.lastChild.hidden = !undo;
   t.lastChild.onclick = () => { undo(); t.hidden = true; };
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 6000);
 }
@@ -362,43 +368,52 @@ function showRecs(){
   $("recBody").replaceChildren(list, nav);
 }
 
-/* ---------- Sending the list to each other ---------- */
-// The link itself carries the list. Opening it adds the other person's changes to yours.
+/* ---------- The shared list ---------- */
+let busy = false, again = false;
 function merge(a,b){ // for each idea, the most recent change wins
   const m = new Map();
   for (const i of [...a,...b]) if (!m.has(i.id) || i.u > m.get(i.id).u) m.set(i.id,i);
   return [...m.values()];
 }
-function listLink(){
-  const data = items.map(i => [i.id, i.del ? "" : i.text, i.c, i.done, i.u, i.del ? 1 : 0]);
-  let bytes = ""; for (const b of new TextEncoder().encode(JSON.stringify(data))) bytes += String.fromCharCode(b);
-  return location.href.split("#")[0] + "#list=" + btoa(bytes).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-}
-function receive(){
-  if (!location.hash.startsWith("#list=")) return;
+async function sync(){
+  if (!DB) return status();
+  if (busy) { again = true; return; }
+  busy = true; let error = null;
   try {
-    const bytes = atob(location.hash.slice(6).replace(/-/g,"+").replace(/_/g,"/"));
-    const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(bytes, c => c.charCodeAt(0))));
-    items = merge(items, data.map(([id,text,c,done,u,del]) =>
-      ({id:String(id), text:String(text).slice(0,200), c:+c||0, done:+done||0, u:+u||0, del:!!del})));
-    saved(); toast("Your two lists are now together");
-  } catch { toast("This link is incomplete. Ask for it again."); }
-  history.replaceState(null, "", location.pathname + location.search);
+    do {
+      again = false;
+      const r = await fetch(DB+"/dates.json", {cache:"no-store"});
+      if (!r.ok) throw new Error("The list didn’t open ("+r.status+"). Check the database rules.");
+      const remote = Object.values(await r.json() || {});
+      if (!remote.length && !items.length) items = starters();
+      items = merge(items, remote); loaded = true; render();
+      const there = new Map(remote.map(i => [i.id, i.u]));
+      const news = items.filter(i => !(there.get(i.id) >= i.u));
+      if (news.length){
+        const w = await fetch(DB+"/dates.json", {method:"PATCH", body:JSON.stringify(Object.fromEntries(news.map(i => [i.id,i])))});
+        if (!w.ok) throw new Error("The change wasn’t saved ("+w.status+"). Check the database rules.");
+      }
+      store.del("dates.items");
+    } while (again);
+  } catch(e){ error = e instanceof TypeError ? "No connection. Keep this page open and it will try again." : e.message; }
+  busy = false; status(error);
 }
-$("send").onclick = async () => {
-  const url = listLink();
-  if (navigator.share) { try { await navigator.share({title:"Our date ideas", url}); return; } catch(e){ if (e.name==="AbortError") return; } }
-  try { await navigator.clipboard.writeText(url); toast("Link copied. Send it to your love."); }
-  catch { prompt("Copy this link:", url); }
-};
-addEventListener("hashchange", receive);
+function status(error){
+  $("status").textContent = error || (DB ? "Our shared list, up to date" : "Saved in this browser until our database is connected");
+}
 
 /* ---------- Start ---------- */
 document.querySelectorAll("[data-close]").forEach(b => { b.innerHTML = svg(CROSS); b.onclick = () => b.closest("dialog").close(); });
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target===d) {
   const r = d.getBoundingClientRect(); if (e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) d.close(); }}));
 store.del("dates.sync");
-grow(); render(); receive();
+grow(); render(); sync();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+setInterval(() => { if (!document.hidden) sync(); }, 30000);
+if (DB) { // the database tells this page as soon as the other one changes something
+  const live = new EventSource(DB+"/dates.json");
+  live.addEventListener("put", sync); live.addEventListener("patch", sync);
+}
 </script>
 </body>
 </html>
