@@ -28,6 +28,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 main{max-width:1080px;margin:0 auto;padding:28px 18px 56px;display:grid;gap:28px}
 .hero{text-align:center}
 h1{font:italic 500 clamp(3rem,13vw,5.2rem)/.95 var(--display);margin:0;color:#fff;text-wrap:balance}
+.home{display:inline-block;color:var(--blush);padding:8px 0;margin-bottom:10px;text-underline-offset:4px}
+.home:hover{color:#fff}
 .flower{display:block;width:min(270px,68vw);margin:20px auto 4px;border-radius:50%}
 .flower svg{display:block;width:100%;overflow:visible}
 .petal{transform-box:view-box;transform-origin:100px 100px;transition:transform .5s cubic-bezier(.2,1.4,.5,1)}
@@ -112,6 +114,7 @@ dialog a{color:var(--red)}
 <body>
 <main>
   <section class="hero">
+    <a class="home" href="index.html">Back to our house</a>
     <h1>Our date ideas</h1>
     <button class="flower" id="flower" aria-label="Pull a petal to pick a date from our list">
       <svg viewBox="0 0 200 200" aria-hidden="true"><g id="petals"></g>
@@ -131,7 +134,7 @@ dialog a{color:var(--red)}
       <button id="tabDone" aria-pressed="false"></button>
     </div>
     <ul id="list"></ul>
-    <div class="foot"><span id="status" role="status"></span><button id="openSync">Share between our phones</button></div>
+    <div class="foot"><span id="status" role="status"></span></div>
   </section>
 </main>
 
@@ -140,30 +143,14 @@ dialog a{color:var(--red)}
   <h2 id="recTitle"></h2><div id="recBody"></div>
 </dialog>
 
-<dialog id="syncDlg" aria-labelledby="syncTitle">
-  <button class="icon close" data-close aria-label="Close"></button>
-  <h2 id="syncTitle">One list, two phones</h2>
-  <p>The list is saved in a private GitHub repository that only you two can open. Do this once on each phone.</p>
-  <ol>
-    <li>Create a <b>private</b> repository just for the list, for example <i>our-dates-data</i>.</li>
-    <li>Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a>. Give it access to that repository only, with the permission <b>Contents: Read and write</b>.</li>
-    <li>Fill this in.</li>
-  </ol>
-  <form id="syncForm">
-    <label for="sRepo">Repository</label>
-    <input type="text" id="sRepo" placeholder="username/our-dates-data" autocapitalize="off" autocomplete="off" spellcheck="false" required>
-    <label for="sTok">Token</label>
-    <input type="password" id="sTok" autocomplete="off" required>
-    <p style="margin-top:8px;color:var(--soft)">The token stays in this browser. Never write it into the website’s code.</p>
-    <div class="msg" id="syncMsg" role="status"></div>
-    <div class="row"><button class="btn">Connect</button><button type="button" class="btn ghost" id="disconnect" hidden>Disconnect this phone</button></div>
-  </form>
-</dialog>
-
 <div id="toast" role="status" hidden><span></span><button>Undo</button></div>
 
 <script>
 /* ---------- Edit these if you like ---------- */
+// The address of our Firebase Realtime Database, where the shared list lives.
+// Example: "https://our-dates-default-rtdb.europe-west1.firebasedatabase.app"
+const DATABASE_URL = "";
+
 // The first ideas shown on a new list.
 const STARTERS = ["Make a cake", "Go ice skating"];
 
@@ -229,8 +216,10 @@ const reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
 
 /* ---------- The list ---------- */
 // Each item: id, text, c = created, done = time or 0, u = last change, del = removed
-let items = store.get("dates.items") ||
-  STARTERS.map((text,i) => ({id:"start"+i, text, c:i, done:0, u:0}));
+const DB = DATABASE_URL.trim().replace(/\/+$/,"");
+const starters = () => STARTERS.map((text,i) => ({id:"start"+i, text, c:i, done:0, u:0}));
+// Until the database is connected, the list is kept in this browser so nothing is lost.
+let items = store.get("dates.items") || (DB ? [] : starters()), loaded = !DB;
 let tab = "todo", editing = null;
 
 const live = () => items.filter(i => !i.del);
@@ -245,7 +234,7 @@ function addIdea(text){
   items.push({id:now.toString(36)+Math.random().toString(36).slice(2,8), text, c:now, done:0, u:now});
   saved();
 }
-function saved(){ store.set("dates.items", items); render(); sync(); }
+function saved(){ if (!DB) store.set("dates.items", items); render(); sync(); }
 
 function render(){
   const t = todo(), d = live().filter(i => i.done);
@@ -254,6 +243,7 @@ function render(){
   $("tabTodo").setAttribute("aria-pressed", tab==="todo");
   $("tabDone").setAttribute("aria-pressed", tab==="done");
   if (editing) return;
+  if (!loaded && !live().length) return $("list").replaceChildren(el("li",{}, el("p",{className:"empty", textContent:"Opening our list…"})));
   const rows = tab==="todo" ? t.sort((a,b)=>b.c-a.c) : d.sort((a,b)=>b.done-a.done);
   $("list").replaceChildren(...rows.map(row));
   if (!rows.length) $("list").append(el("li",{}, el("p",{className:"empty", textContent:
@@ -378,78 +368,48 @@ function showRecs(){
   $("recBody").replaceChildren(list, nav);
 }
 
-/* ---------- Sharing through a private GitHub repository ---------- */
-const FILE = "date-ideas.json";
-let conf = store.get("dates.sync"), busy = false, again = false;
-const b64 = s => { let o=""; for (const b of new TextEncoder().encode(s)) o += String.fromCharCode(b); return btoa(o); };
-const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")), c => c.charCodeAt(0)));
-const pack = list => JSON.stringify([...list].sort((a,b)=>a.id<b.id?-1:1).map(({id,text,c,done,u,del}) => ({id,text,c,done,u,del:!!del})), null, 1);
+/* ---------- The shared list ---------- */
+let busy = false, again = false;
 function merge(a,b){ // for each idea, the most recent change wins
   const m = new Map();
   for (const i of [...a,...b]) if (!m.has(i.id) || i.u > m.get(i.id).u) m.set(i.id,i);
   return [...m.values()];
 }
-function api(options={}){
-  return fetch(`https://api.github.com/repos/${conf.repo}/contents/${FILE}`, {cache:"no-store", ...options,
-    headers:{Authorization:"Bearer "+conf.token, Accept:"application/vnd.github+json"}});
-}
-const problem = s => new Error(s===401 ? "GitHub didn’t accept the token. It may have expired."
-  : s===403 ? "The token isn’t allowed to save. Check “Contents: Read and write”."
-  : s===404 ? "Repository not found. Check its name and the token’s access."
-  : "GitHub had a problem ("+s+"). Try again later.");
 async function sync(){
-  if (!conf) { status(); return false; }
+  if (!DB) return status();
   if (busy) { again = true; return; }
   busy = true; let error = null;
   try {
-    for (let tries=0; ; tries++){
+    do {
       again = false;
-      const r = await api();
-      let sha, remote = [];
-      if (r.ok){ const j = await r.json(); sha = j.sha; remote = JSON.parse(unb64(j.content)); }
-      else if (r.status!==404) throw problem(r.status);
-      const before = pack(items);
-      items = merge(items, remote); store.set("dates.items", items);
-      if (pack(items)!==before) render();
-      const out = pack(items);
-      if (!sha || out!==pack(remote)){
-        const w = await api({method:"PUT", body:JSON.stringify({message:"Update our date ideas", content:b64(out), sha})});
-        if ((w.status===409 || w.status===422) && tries<4) continue; // the other phone saved first
-        if (!w.ok) throw problem(w.status);
+      const r = await fetch(DB+"/dates.json", {cache:"no-store"});
+      if (!r.ok) throw new Error("The list didn’t open ("+r.status+"). Check the database rules.");
+      const remote = Object.values(await r.json() || {});
+      if (!remote.length && !items.length) items = starters();
+      items = merge(items, remote); loaded = true; render();
+      const there = new Map(remote.map(i => [i.id, i.u]));
+      const news = items.filter(i => !(there.get(i.id) >= i.u));
+      if (news.length){
+        const w = await fetch(DB+"/dates.json", {method:"PATCH", body:JSON.stringify(Object.fromEntries(news.map(i => [i.id,i])))});
+        if (!w.ok) throw new Error("The change wasn’t saved ("+w.status+"). Check the database rules.");
       }
-      if (!again) break;
-    }
-  } catch(e){ error = e instanceof TypeError ? "You’re offline. Changes are kept on this phone." : e.message; }
+      store.del("dates.items");
+    } while (again);
+  } catch(e){ error = e instanceof TypeError ? "No connection. Keep this page open and it will try again." : e.message; }
   busy = false; status(error);
-  if (again && !error) sync();
-  return error || true;
 }
 function status(error){
-  $("status").textContent = error || (conf ? "Shared and up to date" : "Saved on this phone only");
-  $("openSync").textContent = conf ? "Sharing settings" : "Share between our phones";
-  $("disconnect").hidden = !conf;
+  $("status").textContent = error || (DB ? "Our shared list, up to date" : "Not shared yet: the database address is missing");
 }
-$("openSync").onclick = () => { $("sRepo").value = conf?.repo||""; $("sTok").value = conf?.token||""; $("syncMsg").textContent=""; $("syncDlg").showModal(); };
-$("syncForm").onsubmit = async e => {
-  e.preventDefault();
-  const repo = $("sRepo").value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/(\.git)?\/?$/,"");
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return $("syncMsg").textContent = "Write it as username/repository.";
-  const old = conf; conf = {repo, token:$("sTok").value.trim()};
-  $("syncMsg").textContent = "Connecting…";
-  while (busy) await new Promise(r => setTimeout(r,100));
-  const res = await sync();
-  if (res===true){ store.set("dates.sync",conf); $("syncDlg").close(); }
-  else { conf = old; $("syncMsg").textContent = res; status(); }
-};
-$("disconnect").onclick = () => { conf = null; store.del("dates.sync"); status(); $("syncDlg").close(); };
 
 /* ---------- Start ---------- */
 document.querySelectorAll("[data-close]").forEach(b => { b.innerHTML = svg(CROSS); b.onclick = () => b.closest("dialog").close(); });
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target===d) {
   const r = d.getBoundingClientRect(); if (e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) d.close(); }}));
-grow(); render(); status(); sync();
+store.del("dates.sync");
+grow(); render(); sync();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
-setInterval(() => { if (!document.hidden) sync(); }, 30000);
+setInterval(() => { if (!document.hidden) sync(); }, 10000);
 </script>
 </body>
 </html>
