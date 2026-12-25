@@ -181,7 +181,11 @@ a:focus-visible .label rect,.toy:focus-visible .ring{stroke:#ffd27a;stroke-width
   <g id="roses"></g><path d="M72 4h32l-4 22c6 6 6 24-4 26H80c-10-2-10-20-4-26z" fill="#bcd6dc" opacity=".92"/>
   <!-- candle, biscuits -->
   <rect x="190" y="12" width="24" height="38" rx="3" fill="#fff3ea"/><path class="flame" d="M202 10c-9-8-4-16 0-24c4 8 9 16 0 24z" fill="#ffb13d"/>
-  <ellipse cx="146" cy="52" rx="30" ry="8" fill="#fff3ea"/><circle cx="136" cy="46" r="8" fill="#c98645"/><circle cx="154" cy="46" r="8" fill="#d99a55"/><circle cx="145" cy="40" r="8" fill="#c98645"/>
+  <g transform="translate(142 17) scale(.72)"><ellipse cx="146" cy="52" rx="30" ry="8" fill="#fff3ea"/><circle cx="136" cy="46" r="8" fill="#c98645"/><circle cx="154" cy="46" r="8" fill="#d99a55"/><circle cx="145" cy="40" r="8" fill="#c98645"/></g>
+  <a href="game.html" aria-label="Notre jeu : les questions sur nous deux"><rect x="50" y="0" width="200" height="136" fill="transparent"/><g class="lift">
+    <g transform="rotate(-13 146 50)"><rect x="118" y="-10" width="42" height="60" rx="6" fill="#fff3ea" stroke="#7d0820" stroke-width="2"/><use href="#heart" transform="translate(130 6) scale(.7)" fill="#d4143c"/></g>
+    <g transform="rotate(9 146 50)"><rect x="132" y="-12" width="44" height="62" rx="6" fill="#d4143c" stroke="#fff3ea" stroke-width="2.500"/><path d="M147 12c0-10 15-10 15 0c0 7-8 7-8 15" fill="none" stroke="#fff3ea" stroke-width="4.500" stroke-linecap="round"/><circle cx="154" cy="35" r="3" fill="#fff3ea"/></g>
+  </g><g class="label" transform="translate(150 106)"><rect x="-80" y="-23" width="160" height="46" rx="23"/><text y="9">Notre jeu</text></g></a>
 </g>
 
 <rect id="dark" x="-3000" y="-3000" width="7000" height="7000" fill="#150a30"/>
@@ -204,7 +208,7 @@ function arrange(){
   at("window", w ? "translate(110 120) scale(1.12)" : "translate(42 158)");
   at("board",  w ? "translate(1086 130) scale(1.02)" : "translate(338 178) scale(.94)");
   at("sofa",   w ? "translate(425 340) scale(1.02)" : "translate(30 556)");
-  at("table",  w ? "translate(546 686)" : "translate(150 932)");
+  at("table",  w ? "translate(546 672)" : "translate(150 932)");
   at("lamp",   `translate(${lampX} ${lampY}) scale(${w?1:.86})`);
   at("plant",  w ? "translate(1130 460) scale(1.150)" : "translate(-900 0)");
   $("title").setAttribute("x", w ? 700 : 300); $("title").setAttribute("y", w ? 190 : 98);

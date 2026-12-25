@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#a30f2d">
+<title>How well do you know me?</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23d4143c' d='M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --red:#a30f2d; --deep:#7d0820; --rose:#ff9fb0; --blush:#ffe1e6; --paper:#fff3f5;
+  --ink:#3b0713; --soft:#8a4454; --line:#f3c5ce; --gold:#ffd27a;
+  --display:"Bodoni Moda",Didot,"Bodoni 72",Georgia,serif;
+  --body:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--red);color:var(--blush);font:400 17px/1.5 var(--body);min-height:100vh;overflow-x:hidden}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[tabindex="-1"]:focus{outline:none}
+[hidden]{display:none!important}
+main{max-width:780px;margin:0 auto;padding:28px 18px 56px;text-align:center}
+.home{display:inline-block;color:var(--blush);padding:8px 0;margin-bottom:10px;text-underline-offset:4px}
+.home:hover{color:#fff}
+h1{font:italic 500 clamp(2.7rem,11.5vw,4.6rem)/1 var(--display);margin:0 0 16px;color:#fff;text-wrap:balance}
+h2{font:italic 500 clamp(1.9rem,7.5vw,3rem)/1.15 var(--display);color:#fff;margin:10px auto 22px;max-width:17em;text-wrap:balance}
+p{margin:0 auto 14px;max-width:34em;text-wrap:pretty}
+.btn{background:var(--red);color:#fff;border-radius:999px;padding:11px 24px;font-weight:600;min-height:48px;transition:background .15s}
+.btn:hover{background:var(--deep)}
+.btn.light{background:var(--blush);color:var(--deep)}
+.btn.light:hover{background:#fff}
+.btn.ghost{background:none;color:var(--blush);box-shadow:inset 0 0 0 1.5px rgba(255,225,230,.55)}
+.btn.ghost:hover{background:var(--deep)}
+.btn:disabled{opacity:.55;cursor:default;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:20px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}
+.card{background:var(--paper);color:var(--ink);border-radius:22px;padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+.card b{font:italic 500 1.6rem/1.1 var(--display);color:var(--red)}
+.card .n{color:var(--soft);font-size:.92rem}
+.card .btn{margin-top:auto;padding:11px 16px;width:100%}
+.face{width:92px;height:92px;border-radius:50%;flex:none;display:block;margin:0 auto;background:#ffd3da}
+.face.him{background:#f3d9a8}
+.count{color:var(--rose);font-weight:600}
+textarea{display:block;width:100%;min-height:120px;resize:vertical;background:var(--paper);color:var(--ink);border:0;border-radius:20px;padding:16px 18px;font-size:1.1rem}
+textarea::placeholder{color:#a2707c}
+/* the two answer cards */
+.answers .card{min-height:236px}
+.answers .text{font-size:1.12rem;font-weight:500;overflow-wrap:anywhere;white-space:pre-line;margin:auto 0}
+.back{background:var(--deep);color:var(--blush);justify-content:center;box-shadow:inset 0 0 0 2px var(--rose)}
+.back svg.h{width:44px;fill:var(--rose)}
+.flip{animation:flip .55s ease-out}
+@keyframes flip{from{transform:perspective(900px) rotateY(90deg)}}
+.guess{width:100%;min-height:46px;border-radius:999px;padding:9px 12px;font-weight:600;color:var(--red);box-shadow:inset 0 0 0 1.5px var(--line);display:flex;align-items:center;justify-content:center;gap:8px}
+.guess svg{width:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+.guess:hover{background:var(--blush)}
+.guess[aria-pressed=true]{background:var(--red);color:#fff;box-shadow:none}
+.guess[aria-pressed=true] svg{fill:#fff}
+.score{font:500 3.2rem/1 var(--display);color:var(--red)}
+.album{list-style:none;padding:0;margin:30px 0 0;text-align:left}
+.album li{border-top:1px solid rgba(255,159,176,.4);padding:18px 0}
+.album h3{font:italic 500 1.35rem/1.25 var(--display);color:#fff;margin:0 0 8px}
+.album p{margin:4px 0;max-width:none;overflow-wrap:anywhere;white-space:pre-line}
+.album strong{color:var(--rose)}
+#err{background:var(--gold);color:var(--ink);border-radius:16px;padding:12px 16px;margin:20px auto 0;font-weight:500}
+.float{position:fixed;pointer-events:none;color:var(--rose);z-index:9;animation:up 1.1s ease-out forwards}
+.float svg{width:100%;display:block;fill:currentColor}
+@keyframes up{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+@media (min-width:640px){main{padding-top:48px}.face{width:120px;height:120px}.card{padding:26px 24px}.pair{gap:22px}}
+@media (max-width:480px){.answers{grid-template-columns:1fr}.answers .card{min-height:0;padding:18px}.answers .back{min-height:120px}.answers .face{width:68px;height:68px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="face-her" viewBox="164 28 142 142"><g transform="rotate(13 232 108)"><path d="M190 100c-4-42 14-64 42-64s48 22 44 66c-2 34 4 66-4 104c-22 10-70 14-94 2c4-40 14-70 12-108z" fill="#17131c"/></g>
+    <path d="M152 262c0-40 2-74 20-90c12-10 28-14 42-14h20c20 2 34 12 40 34c4 20 4 46 4 70z" fill="#c4213f"/>
+    <path d="M206 140h34v22c-6 14-28 14-34 0z" fill="#dca27e"/>
+    <path d="M198 158c12 16 38 16 50 0l5 7c-14 20-46 20-60 0z" fill="#a3142f"/>
+    <g transform="rotate(13 232 108)">
+      <path d="M200 100c0-26 14-40 33-40s33 14 33 40c0 30-13 50-33 50s-33-20-33-50z" fill="#f3c4a2"/>
+      <path d="M196 116c-6-46 8-72 38-72s44 26 36 72c-2-22-14-38-34-50c-10 14-30 24-40 50z" fill="#17131c"/>
+      <path d="M210 60c8-8 18-10 28-9" fill="none" stroke="#4a4258" stroke-width="4" stroke-linecap="round"/>
+      <g fill="none" stroke="#3a2020" stroke-width="3" stroke-linecap="round"><path d="M211 109c4 5 10 5 14 0M242 109c4 5 10 5 14 0M224 130c5 6 14 6 19 0"/><path d="M233 113c-3 4-3 7 1 7" stroke="#c88a66" stroke-width="2.500"/></g>
+      <path d="M210 99c4-3 9-3 13-1M243 98c4-2 9-2 13 1" fill="none" stroke="#17131c" stroke-width="2.500" stroke-linecap="round"/>
+      <circle cx="210" cy="122" r="7" fill="#ee7f7c" opacity=".5"/><circle cx="256" cy="122" r="7" fill="#ee7f7c" opacity=".5"/>
+    </g>
+</symbol>
+<symbol id="face-him" viewBox="244 -14 142 142"><path d="M250 260V160c0-24 18-34 42-36h42c28 2 44 16 48 44l10 92z" fill="#f3ead8"/>
+    <path d="M296 98h38v28c-6 14-32 14-38 0z" fill="#e3ab86"/>
+    <path d="M289 122c12 18 40 18 52 0l5 8c-14 22-48 22-62 0z" fill="#e0d2b6"/>
+    <g fill="#2f1d15"><circle cx="272" cy="58" r="18"/><circle cx="358" cy="58" r="18"/><circle cx="276" cy="34" r="20"/><circle cx="354" cy="34" r="20"/><circle cx="296" cy="14" r="20"/><circle cx="334" cy="14" r="20"/><circle cx="274" cy="78" r="12"/><circle cx="357" cy="78" r="12"/></g>
+    <circle cx="277" cy="74" r="9" fill="#eab792"/><circle cx="353" cy="74" r="9" fill="#eab792"/>
+    <path d="M279 56c0-26 16-38 36-38s36 12 36 38c0 34-14 58-36 58s-36-24-36-58z" fill="#f6cba9"/>
+    <g fill="#4a2f22"><circle cx="286" cy="36" r="15"/><circle cx="304" cy="26" r="16"/><circle cx="325" cy="25" r="16"/><circle cx="343" cy="36" r="15"/><circle cx="315" cy="10" r="18"/><circle cx="290" cy="18" r="15"/><circle cx="340" cy="17" r="15"/><circle cx="277" cy="50" r="10"/><circle cx="353" cy="50" r="10"/></g>
+    <g fill="none" stroke="#7a5442" stroke-width="2.500" stroke-linecap="round"><path d="M280 38c0-8 11-8 11 0c0 5-7 5-7 1M299 28c0-8 12-8 12 0c0 5-7 5-7 1M322 28c0-8 12-8 12 0c0 5-7 5-7 1M339 40c0-8 11-8 11 0c0 5-7 5-7 1M309 10c0-9 13-9 13 0c0 5-8 5-8 1M286 18c0-7 10-7 10 0M335 17c0-7 10-7 10 0"/></g>
+    <g fill="none" stroke="#5b3220" stroke-width="3" stroke-linecap="round"><path d="M292 69c4 5 11 5 14 0M324 69c4 5 11 5 14 0M304 93c6 7 16 7 22 0"/><path d="M314 74c-3 5-3 8 2 8" stroke="#cf9068" stroke-width="2.500"/></g>
+    <path d="M290 57c5-4 11-4 16-1M323 56c5-3 11-3 16 1" fill="none" stroke="#2f1d15" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="291" cy="84" r="7" fill="#ee8f82" opacity=".5"/><circle cx="339" cy="84" r="7" fill="#ee8f82" opacity=".5"/>
+</symbol>
+</svg>
+<main>
+  <a class="home" href="index.html">Back to our house</a>
+  <div id="view"></div>
+  <div id="err" role="status" hidden></div>
+</main>
+<script>
+/* ---------- Edit these if you like ---------- */
+const DATABASE_URL = "https://onsaimecheznous-default-rtdb.europe-west1.firebasedatabase.app";
+// Change the questions only before you start writing your answers.
+// [what you see when you write your own answer, what you both see during the game]
+const QUESTIONS = [
+ ["Which of your own features do you like most?", "Which of their own features does your love like most?"],
+ ["What do you like most about your personality?", "What does your love like most about their own personality?"],
+ ["What do you always eat when you need comfort?", "What does your love always eat when they need comfort?"],
+ ["What makes you laugh every single time?", "What makes your love laugh every single time?"],
+ ["What does your perfect Sunday look like?", "What does your love’s perfect Sunday look like?"],
+ ["What is your favourite place in Paris?", "What is your love’s favourite place in Paris?"],
+ ["What was your dream job as a child?", "What was your love’s dream job as a child?"],
+ ["What superpower would you choose?", "What superpower would your love choose?"],
+ ["Which habit of yours do you know is annoying?", "Which of their own habits does your love know is annoying?"],
+ ["Which habit of your partner drives you a little crazy?", "Which habit of yours drives your love a little crazy?"],
+ ["Which outfit do you like most on your partner?", "Which outfit does your love like most on you?"],
+ ["Besides your phone, which object at home would you save first?", "Besides their phone, which object at home would your love save first?"],
+ ["Where in the world do you most want to go together?", "Where in the world does your love most want to go with you?"],
+ ["What is your happiest childhood memory?", "What is your love’s happiest childhood memory?"],
+ ["What was your very first thought about your partner?", "What was your love’s very first thought about you?"],
+ ["Which song makes you think of the two of you?", "Which song makes your love think of the two of you?"],
+ ["What is your favourite memory of the two of you?", "What is your love’s favourite memory of the two of you?"],
+ ["Which little thing does your partner do that makes you melt?", "Which little thing do you do that makes your love melt?"],
+ ["Which compliment touches you the most?", "Which compliment touches your love the most?"],
+ ["What are you quietly proud of?", "What is your love quietly proud of?"],
+ ["What do you do when you’re stressed?", "What does your love do when they’re stressed?"],
+ ["How do you like to be comforted when you’re sad?", "How does your love like to be comforted when they’re sad?"],
+ ["What are you a little afraid of?", "What is your love a little afraid of?"],
+ ["What would you like the two of you to do more often?", "What would your love like the two of you to do more often?"],
+ ["When did you know you were in love?", "When did your love know they were in love?"],
+ ["What do you admire most in your partner?", "What does your love admire most in you?"],
+ ["When do you feel the most loved?", "When does your love feel the most loved?"],
+ ["Where do you see the two of you in ten years?", "Where does your love see the two of you in ten years?"]
+];
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+const el = (tag, props={}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const HEART = '<path d="M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z"/>';
+const face = w => { const s = el("span"); s.innerHTML = `<svg class="face ${w}" aria-hidden="true"><use href="#face-${w}"/></svg>`; return s.firstChild; };
+const btn = (text, onclick, cls="light") => el("button",{className:"btn "+cls, textContent:text, onclick});
+const NAME = {her:"Her", him:"Him"}, OTHER = {her:"him", him:"her"};
+const key = i => "q"+String(i+1).padStart(2,"0");
+const total = QUESTIONS.length;
+
+/* ---------- Saving: shared database, with a safety copy of what isn't sent yet ---------- */
+let S = {}, loaded = false, busy = false, again = false;
+let waiting = {}; try { waiting = JSON.parse(localStorage.getItem("game.waiting")) || {}; } catch {}
+const keep = () => { try { Object.keys(waiting).length ? localStorage.setItem("game.waiting", JSON.stringify(waiting)) : localStorage.removeItem("game.waiting"); } catch {} };
+function put(path, value){ // "her/q01" or "play/ok/him/q01"
+  const parts = path.split("/"), last = parts.pop(); let o = S;
+  for (const p of parts) o = o[p] ??= {};
+  value === null ? delete o[last] : o[last] = value;
+}
+function save(changes){
+  Object.assign(waiting, changes); keep();
+  for (const p in changes) put(p, changes[p]);
+  return sync();
+}
+async function sync(){
+  if (busy) { again = true; return; }
+  busy = true; let error = "";
+  try {
+    do {
+      again = false;
+      const sending = {...waiting};
+      if (Object.keys(sending).length){
+        const w = await fetch(DATABASE_URL+"/game.json", {method:"PATCH", body:JSON.stringify(sending)});
+        if (!w.ok) throw w.status;
+        for (const p in sending) if (waiting[p] === sending[p]) delete waiting[p];
+        keep();
+      }
+      const r = await fetch(DATABASE_URL+"/game.json", {cache:"no-store"});
+      if (!r.ok) throw r.status;
+      S = await r.json() || {};
+      for (const p in waiting) put(p, waiting[p]);
+      loaded = true;
+    } while (again || Object.keys(waiting).length);
+  } catch(e){
+    error = e === 401 || e === 403 ? "The game isn’t allowed to save yet. Add the “game” rule in Firebase, then reload this page. What you write here is kept in this browser."
+      : typeof e === "number" ? "The database had a problem ("+e+"). What you write here is kept in this browser."
+      : "No connection. What you write here is kept in this browser and sent later.";
+  }
+  busy = false;
+  $("err").textContent = error; $("err").hidden = !error;
+  refresh();
+}
+
+/* ---------- Screens ---------- */
+let view = "home", me = null, at = 0, drawn = "";
+const answer = (w,i) => (S[w]?.[key(i)] || "").trim();
+const answered = w => QUESTIONS.filter((_,i) => answer(w,i)).length;
+const deck = () => QUESTIONS.map((_,i) => i).filter(i => answer("her",i) && answer("him",i));
+const right = w => deck().filter(i => S.play?.ok?.[w]?.[key(i)]).length;
+
+function go(v){ view = v; drawn = ""; refresh(); scrollTo(0,0); $("view").querySelector("[tabindex='-1']")?.focus({preventScroll:true}); }
+function show(...nodes){ $("view").replaceChildren(...nodes); }
+function refresh(){ // redraw only when something on this screen has really changed
+  if (view === "write" && !S.play) { if (!drawn) { drawn = "w"; write(); } return; }
+  if (view === "write") view = "home";
+  if (view === "play" && S.play?.done) { view = "home"; drawn = ""; }
+  const now = JSON.stringify([view, loaded, S]);
+  if (now === drawn) return; drawn = now;
+  view === "play" ? play() : S.play?.done ? end() : home();
+}
+
+function home(){
+  const both = S.ready?.her && S.ready?.him, started = !!S.play;
+  const card = w => el("div",{className:"card"}, face(w), el("b",{textContent:NAME[w]}),
+    el("span",{className:"n", textContent: S.ready?.[w] ? "Ready to play" : `${answered(w)} of ${total} answered`}),
+    ...(started ? [] : [btn(S.ready?.[w] ? "Change my answers" : answered(w) ? "Continue" : "Write my answers", () => {
+      me = w; at = Math.max(0, QUESTIONS.findIndex((_,i) => !answer(w,i))); go("write"); }, "")]));
+  const nodes = [el("h1",{textContent:"How well do you know me?"}),
+    el("p",{textContent:"First, each of you secretly answers the questions about yourself. Then sit together, guess each other’s answers out loud, and reveal the truth."}),
+    el("div",{className:"pair"}, card("her"), card("him"))];
+  if (started) nodes.push(btn("Continue the game", () => go("play")));
+  else {
+    const b = btn("Play together", confirmStart); b.disabled = !both || !deck().length; nodes.push(b);
+    nodes.push(el("p",{style:"margin-top:14px", textContent: both ? "You’re both ready. The game can be played only once, so choose your moment." : loaded ? "You can play when you’re both ready. No peeking at the other’s answers!" : "Opening the game…"}));
+  }
+  show(...nodes);
+}
+function confirmStart(){
+  drawn = "";
+  show(el("h2",{tabIndex:-1, textContent:"Are you sitting together?"}),
+    el("p",{textContent:`You have ${deck().length} questions. You can play only once, and your answers can’t be changed after you start.`}),
+    el("div",{className:"row"}, btn("Start the game", () => { S.play = {i:0, shown:false}; save({"play/i":0, "play/shown":false}); go("play"); }), btn("Not yet", () => go("home"), "ghost")));
+  drawn = JSON.stringify([view, loaded, S]);
+}
+
+function write(){
+  if (at >= total) return written();
+  const box = el("textarea",{maxLength:400, value:S[me]?.[key(at)] || "", placeholder:"Be honest, it’s more fun"});
+  box.setAttribute("aria-labelledby","q");
+  const store = () => { const v = box.value.trim(); if (v !== answer(me,at)) save({[`${me}/${key(at)}`]: v || null}); };
+  const move = d => { store(); at += d; write(); scrollTo(0,0); };
+  box.onblur = store;
+  show(face(me), el("div",{className:"count", textContent:`${NAME[me]}: question ${at+1} of ${total}`}),
+    el("h2",{id:"q", textContent:QUESTIONS[at][0]}), box,
+    el("div",{className:"row"}, ...(at ? [btn("Back", () => move(-1), "ghost")] : []), btn("Next", () => move(1))),
+    el("div",{className:"row"}, btn("Save and finish later", () => { store(); go("home"); }, "ghost")));
+  box.focus({preventScroll:true});
+}
+function written(){
+  const n = answered(me), missing = total-n;
+  show(face(me), el("h2",{tabIndex:-1, textContent: missing ? `${n} of ${total} answered` : "All your answers are in"}),
+    el("p",{textContent: missing ? "Questions you leave empty won’t appear in the game." : "Keep them secret until you play."}),
+    el("div",{className:"row"},
+      ...(n ? [btn("I’m ready", () => { save({["ready/"+me]:true}); go("home"); })] : []),
+      btn(missing ? "Fill in the empty ones" : "Read them again", () => { at = missing ? QUESTIONS.findIndex((_,i) => !answer(me,i)) : 0; write(); }, "ghost")));
+}
+
+function play(){
+  const d = deck(), n = Math.min(S.play?.i || 0, d.length-1), i = d[n], shown = !!S.play?.shown, last = n === d.length-1;
+  if (i === undefined) return go("home");
+  const card = w => {
+    if (!shown) { const c = el("div",{className:"card back"}); c.innerHTML = `<svg class="h" viewBox="0 0 24 24" aria-hidden="true">${HEART}</svg>`; c.append(`${NAME[w]} answer`.replace("Him","His")); return c; }
+    const g = OTHER[w], ok = !!S.play.ok?.[g]?.[key(i)]; // g guessed what w wrote
+    const b = el("button",{className:"guess", innerHTML:`<svg viewBox="0 0 24 24" aria-hidden="true">${HEART}</svg>`});
+    b.append(g === "her" ? "She guessed it" : "He guessed it"); b.setAttribute("aria-pressed", ok);
+    b.onclick = () => { if (!ok) hearts(b); save({[`play/ok/${g}/${key(i)}`]: ok ? null : true}); refresh(); };
+    return el("div",{className:"card"+(play.flipped === i ? "" : " flip")}, face(w), el("b",{textContent: w === "her" ? "Her answer" : "His answer"}), el("div",{className:"text", textContent:answer(w,i)}), b);
+  };
+  const cards = el("div",{className:"pair answers"}, card("her"), card("him"));
+  if (shown) play.flipped = i;
+  show(el("div",{className:"count", textContent:`Question ${n+1} of ${d.length}`}), el("h2",{tabIndex:-1, textContent:QUESTIONS[i][1]}),
+    el("p",{textContent: shown ? "Tap the heart if the guess was right." : "Each of you guesses the other’s answer out loud. Then reveal."}), cards,
+    shown ? btn(last ? "See the result" : "Next question", () => { if (last) save({"play/done":true}); else save({"play/i":n+1, "play/shown":false}); refresh(); scrollTo(0,0); })
+          : btn("Show our answers", () => { save({"play/shown":true}); refresh(); }));
+}
+function end(){
+  const d = deck(), a = right("her"), b = right("him");
+  const card = (w,n,t) => el("div",{className:"card"}, face(w), el("span",{className:"score", textContent:n}), el("span",{textContent:t}));
+  show(el("h1",{textContent: a === b ? "It’s a perfect tie" : a > b ? "She wins this one" : "He wins this one"}),
+    el("p",{textContent:`Out of ${d.length} questions. The loser owes the winner a kiss. So does the winner.`}),
+    el("div",{className:"pair"}, card("her",a,"right guesses about him"), card("him",b,"right guesses about her")),
+    el("ul",{className:"album"}, ...d.map(i => el("li",{}, el("h3",{textContent:QUESTIONS[i][1]}),
+      el("p",{}, el("strong",{textContent:"Her: "}), answer("her",i)), el("p",{}, el("strong",{textContent:"Him: "}), answer("him",i))))));
+}
+function hearts(from){
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const r = from.getBoundingClientRect();
+  for (let k=0;k<12;k++){
+    const h = el("div",{className:"float", innerHTML:`<svg viewBox="0 0 24 24">${HEART}</svg>`}), s = 12+Math.random()*18;
+    h.style.cssText = `left:${r.left+r.width/2-s/2}px;top:${r.top}px;width:${s}px;--x:${Math.random()*180-90}px;--y:${-50-Math.random()*150}px;--r:${Math.random()*80-40}deg`;
+    document.body.append(h); setTimeout(() => h.remove(), 1100);
+  }
+}
+
+/* ---------- Start ---------- */
+for (const p in waiting) put(p, waiting[p]);
+refresh(); sync();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+setInterval(() => { if (!document.hidden) sync(); }, 30000);
+const live = new EventSource(DATABASE_URL+"/game.json");
+live.addEventListener("put", sync); live.addEventListener("patch", sync);
+</script>
+</body>
+</html>
